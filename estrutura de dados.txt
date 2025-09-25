@@ -1,0 +1,145 @@
+Tabela	Propósito Principal
+restaurants	Armazena a informação central de cada restaurante no sistema. É a tabela "mãe" de quase todas as outras.
+profiles	Vincula cada usuário autenticado (auth.users) a um restaurant_id e a uma role (função, ex: gerencial). É crucial para a segurança.
+customers	Guarda os dados dos clientes que fazem pedidos, com um link para o restaurante ao qual pertencem.
+categories	Tabela para as categorias principais do cardápio (ex: "Pizzas", "Bebidas").
+subcategories	Tabela para as subcategorias, com um link obrigatório para uma category (ex: "Salgadas", "Refrigerantes").
+products	Contém todos os produtos do cardápio. Cada produto está agora ligado a uma subcategory_id, garantindo a organização.
+orders	Registra cada pedido, vinculando um customer, um restaurant e o status atual do pedido (ex: pendente, preparacao).
+order_items	Tabela de ligação que detalha quais produtos e em que quantidade compõem cada pedido.
+
+Função (RPC)	O que ela faz
+get_my_restaurant_id()	A mais importante. Retorna o restaurant_id do usuário que está fazendo a requisição. É a base de toda a nossa segurança.
+create_restaurant_and_set_owner()	Usada no Onboarding. Cria um novo restaurante e, na mesma operação, atribui o usuário atual como seu dono no profiles.
+get_my_profile()	Busca os dados completos do perfil do usuário logado, incluindo o nome do restaurante.
+search_customer_by_phone()	Procura por um cliente existente no restaurante do usuário através do número de telefone. Usada no modal de "Criar Pedido".
+create_manual_order()	Função poderosa que cria um pedido completo: primeiro, busca ou cria o cliente; depois, cria o pedido; e por fim, insere todos os itens. Tudo em uma única transação segura.
+update_order()	Similar à anterior, mas para edição. Recebe todos os dados de um pedido editado e atualiza as tabelas customers, orders e order_items de forma atômica e segura.
+get_categories_hierarchical()	Busca as categorias e suas respectivas subcategorias já organizadas em uma estrutura de "árvore", facilitando a exibição no front-end.
+upsert_category()	Uma única função para criar ou atualizar categorias e subcategorias, recebendo o parent_id para definir a hierarquia.
+
+Resumo das Políticas de Segurança (RLS)
+Implementamos uma estratégia de segurança multi-tenant, onde o princípio fundamental é: um usuário só pode ver e manipular os dados que pertencem ao seu próprio restaurante.
+
+Ativação: O Row Level Security (RLS) foi ativado em todas as tabelas críticas (orders, products, customers, categories, etc.).
+
+Política Central: A grande maioria das políticas de segurança usa a função get_my_restaurant_id() para funcionar.
+
+Políticas de Leitura (SELECT): Uma regra USING (restaurant_id = get_my_restaurant_id()) garante que um usuário só possa ler as linhas que correspondem ao ID do seu restaurante.
+
+Políticas de Escrita (INSERT, UPDATE): Uma regra WITH CHECK (restaurant_id = get_my_restaurant_id()) garante que um usuário só possa criar ou modificar linhas se o restaurant_id for o dele.
+
+Políticas para Tabelas Relacionadas: Em tabelas "filhas" que não têm restaurant_id direto (como order_items), criamos políticas mais complexas que verificam a permissão através da tabela "mãe" (ex: ... WHERE orders.id = order_items.order_id AND orders.restaurant_id = get_my_restaurant_id()).
+
+create table public.categories (
+  id bigint generated always as identity not null,
+  restaurant_id uuid not null,
+  name text not null,
+  created_at timestamp with time zone not null default now(),
+  constraint categories_pkey primary key (id),
+  constraint categories_restaurant_id_name_key unique (restaurant_id, name),
+  constraint categories_restaurant_id_fkey foreign KEY (restaurant_id) references restaurants (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+
+create table public.customers (
+  id bigint generated always as identity not null,
+  restaurant_id uuid not null,
+  phone text not null,
+  name text null,
+  last_address text null,
+  created_at timestamp with time zone not null default now(),
+  constraint customers_pkey primary key (id),
+  constraint customers_restaurant_id_phone_key unique (restaurant_id, phone),
+  constraint customers_restaurant_id_fkey foreign KEY (restaurant_id) references restaurants (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+
+create table public.order_items (
+  id bigint generated always as identity not null,
+  order_id bigint not null,
+  product_id bigint null,
+  product_name text not null,
+  quantity integer not null,
+  unit_price numeric(10, 2) not null,
+  constraint order_items_pkey primary key (id),
+  constraint order_items_order_id_fkey foreign KEY (order_id) references orders (id) on delete CASCADE,
+  constraint order_items_product_id_fkey foreign KEY (product_id) references products (id) on delete set null
+) TABLESPACE pg_default;
+
+create table public.orders (
+  id bigint generated always as identity not null,
+  restaurant_id uuid not null,
+  customer_id bigint not null,
+  status public.order_status not null default 'pendente'::order_status,
+  source public.order_source not null,
+  total numeric(10, 2) not null,
+  notes text null,
+  created_at timestamp with time zone not null default now(),
+  finish_at timestamp with time zone null,
+  route_at timestamp with time zone null,
+  payment_method text null,
+  constraint orders_pkey primary key (id),
+  constraint orders_customer_id_fkey foreign KEY (customer_id) references customers (id),
+  constraint orders_restaurant_id_fkey foreign KEY (restaurant_id) references restaurants (id) on delete CASCADE,
+  constraint orders_payment_method_check check (
+    (
+      payment_method = any (
+        array[
+          'dinheiro'::text,
+          'debito'::text,
+          'credito'::text,
+          'ticket'::text,
+          'pix'::text
+        ]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create table public.products (
+  id bigint generated always as identity not null,
+  restaurant_id uuid not null,
+  category_id bigint null,
+  name text not null,
+  description text null,
+  price numeric(10, 2) not null,
+  image_url text null,
+  is_available boolean not null default true,
+  created_at timestamp with time zone not null default now(),
+  half_iten boolean null,
+  constraint products_pkey primary key (id),
+  constraint products_category_id_fkey foreign KEY (category_id) references categories (id) on delete set null,
+  constraint products_restaurant_id_fkey foreign KEY (restaurant_id) references restaurants (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+create table public.profiles (
+  id uuid not null,
+  restaurant_id uuid null,
+  role text null,
+  full_name text null,
+  constraint profiles_pkey primary key (id),
+  constraint profiles_id_fkey foreign KEY (id) references auth.users (id) on delete CASCADE,
+  constraint profiles_restaurant_id_fkey foreign KEY (restaurant_id) references restaurants (id),
+  constraint profiles_role_check check (
+    (
+      role = any (array['gerencial'::text, 'operacional'::text])
+    )
+  )
+) TABLESPACE pg_default;
+
+create table public.restaurants (
+  id uuid not null default gen_random_uuid (),
+  name text not null,
+  configs jsonb null,
+  created_at timestamp with time zone not null default now(),
+  constraint restaurants_pkey primary key (id)
+) TABLESPACE pg_default;
+
+create table public.sub_categories (
+  id bigint generated always as identity not null,
+  restaurant_id uuid not null,
+  name text not null,
+  created_at timestamp with time zone not null default now(),
+  category_id bigint null
+) TABLESPACE pg_default;

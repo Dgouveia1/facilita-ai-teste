@@ -1,0 +1,264 @@
+Fase 0: Fundação e Configuração do Ambiente
+Objetivo: Preparar toda a infraestrutura e base do projeto.
+
+Versionamento de Código:
+
+[x] Criar um repositório privado no GitHub.
+
+[x] Estruturar as pastas do projeto (ex: /css, /js, /pages, /assets).
+
+[x] Realizar o commit inicial com a estrutura base já existente.
+
+Banco de Dados (Supabase):
+
+[x] Criar um novo projeto no Supabase.
+
+[x ] Desenhar e criar o esquema inicial do banco de dados:
+
+restaurants: Armazena os dados de cada tenant (id, nome, configurações, etc.).
+
+users: Tabela padrão do Supabase Auth, com user_metadata para associar restaurant_id e role (gerencial, operacional).
+
+products: (restaurant_id, nome, descrição, valor, categoria, foto_url).
+
+categories: (restaurant_id, nome).
+
+customers: (restaurant_id, telefone, nome, ultimo_endereco).
+
+orders: (restaurant_id, customer_id, status, source, total, etc.).
+
+order_items: (order_id, product_id, quantidade, preco_unitario).
+
+[x] Salvar as chaves de API do Supabase (URL e Anon Key) em um local seguro.
+
+Hospedagem e Deploy:
+
+[x] Conectar o repositório do GitHub à Vercel para configurar o deploy contínuo (CI/CD).
+
+Backend (n8n):
+
+[x] Configurar uma instância do n8n (pode ser via Cloud ou auto-hospedado).
+
+[x] Configurar as credenciais do Supabase e Evolution API no n8n.
+
+Fase 1: Autenticação, Multi-Tenancy e Segurança
+Objetivo: Garantir que cada usuário veja apenas os dados do seu restaurante.
+
+Autenticação de Usuários:
+
+[X] Implementar a tela de Login/Cadastro usando Supabase Auth.
+
+[X] Criar a lógica para associar um novo usuário a um restaurant_id e uma role.
+
+Segurança de Dados (Row Level Security - RLS):
+
+[x] Habilitar RLS em todas as tabelas sensíveis no Supabase.
+
+[x] Criar políticas de segurança que permitam operações (SELECT, INSERT, UPDATE, DELETE) apenas se o restaurant_id da linha for igual ao restaurant_id do usuário autenticado.
+
+[x] Criar políticas baseadas na role do usuário (ex: apenas 'gerencial' pode acessar a tabela users do seu restaurante).
+
+Estrutura do Frontend:
+
+[x] Conectar o frontend com o Supabase usando as chaves de API.
+
+[x] Garantir que, após o login, o restaurant_id e a role do usuário sejam armazenados e usados em todas as chamadas ao banco.
+
+Fase 2: Gestão de Produtos (CRUD)
+Objetivo: Permitir o cadastro e gerenciamento dos itens vendidos.
+
+Interface da Página "Produtos":
+
+[X] Desenvolver a UI para listar os produtos existentes.
+
+[X] Criar um formulário (modal ou em-página) para adicionar/editar um produto (Nome, descrição, valor, categoria, foto).
+
+Lógica de Backend (Supabase):
+
+[X] Implementar as funções JavaScript para:
+
+createProduct: Insere um novo produto no banco.
+
+readProducts: Busca e exibe todos os produtos do restaurante.
+
+updateProduct: Atualiza um produto existente.
+
+deleteProduct: Remove um produto.
+
+[x] Para o upload de fotos, usar o Supabase Storage. A função createProduct fará o upload da imagem e salvará a URL pública na tabela products.
+
+Fase 3: Gestão de Pedidos (Kanban)
+Objetivo: Criar a principal ferramenta operacional do sistema.
+
+Interface da Página "Pedidos":
+
+[X] Utilizar a estrutura Kanban já criada com as colunas (Pendente, Preparação, Rota, Finalizado).
+
+Tempo Real:
+
+[X] Usar o Supabase Realtime Subscriptions para "ouvir" mudanças na tabela orders.
+
+[X ] Quando um novo pedido for inserido no banco (via Cardápio Digital ou WhatsApp), ele deve aparecer automaticamente na coluna "Atendimento" sem a necessidade de recarregar a página.
+
+[X ] Implementar a lógica de arrastar e soltar (drag-and-drop) para que, ao mover um card, o status do pedido seja atualizado no banco de dados em tempo real.
+
+Detalhes do Pedido:
+
+[X] Ao clicar em um card, abrir um modal com todas as informações do pedido (dados do cliente, itens, valores, observações).
+
+Fase 4: Cardápio Digital Dinâmico
+Objetivo: Criar e gerenciar o cardápio que será visto pelos clientes.
+
+Página de Configuração do Cardápio:
+
+[ ] Desenvolver a UI com os campos de configuração (Nome, logo, capa, cores, fontes, horários, etc.).
+
+[ ] À direita, criar uma pré-visualização que se atualiza em tempo real conforme os campos são preenchidos.
+
+[ ] Salvar essas configurações na tabela restaurants.
+
+[ ] Exibir o link dinâmico: dominio.com/cardapio-digital/{nome-do-restaurante}.
+
+Página Pública do Cardápio:
+
+[ ] Criar uma rota/página que receba o {nome-do-restaurante} como parâmetro.
+
+[ ] A página deve buscar as configurações e os produtos do restaurante correspondente.
+
+[ ] O cliente deverá inserir o número de telefone para prosseguir. O sistema busca o cliente na tabela customers para pré-preencher dados.
+
+[ ] Implementar o carrinho de compras.
+
+[ ] Ao finalizar o pedido:
+
+Criar ou atualizar o registro na tabela customers.
+
+Inserir o novo pedido na tabela orders.
+
+Gerar o link wa.me/telefone_do_restaurante?text={resumo_do_pedido} para o cliente enviar a mensagem de confirmação.
+
+Fase 5: Integração com WhatsApp (Evolution API + n8n)
+Objetivo: Automatizar o recebimento de pedidos via WhatsApp.
+
+Página de Conexão:
+
+[ ] Criar a UI para inserir o telefone e selecionar o DDI (padrão 55).
+
+[ ] Ao submeter, fazer uma chamada (webhook) para um workflow no n8n.
+
+Workflow n8n (Gerar QR Code):
+
+[ ] O workflow recebe o telefone, cria uma nova instância na Evolution API e retorna o QR Code.
+
+[ ] Exibir o QR Code na tela para o usuário escanear.
+
+[ ] Salvar o status da conexão no banco (restaurants.whatsapp_connected).
+
+Workflow n8n (Receber Pedidos):
+
+[ ] Criar um segundo workflow no n8n que funcionará como webhook para a Evolution API.
+
+[ ] Este workflow irá "ouvir" todas as mensagens recebidas.
+
+[ ] Implementar uma lógica (pode usar IA ou palavras-chave) para interpretar a mensagem, extrair os itens do pedido, dados do cliente e endereço.
+
+[ ] Inserir os dados processados como um novo pedido na tabela orders do Supabase. A inserção irá disparar a atualização em tempo real no Kanban.
+
+Fase 6: Clientes e Dashboards
+Objetivo: Fornecer insights e dados sobre o negócio.
+
+Página de Clientes:
+
+[ ] Criar uma UI com um campo de busca por telefone.
+
+[ ] Ao buscar, exibir os dados do cliente e um histórico de seus pedidos.
+
+[ ] Criar funções SQL no Supabase para calcular métricas como "Total de Pedidos" e "Último Pedido (dias)".
+
+Página "Ao Vivo" (Antigo Dashboard):
+
+[ ] Renomear a página.
+
+[ ] Garantir que os KPIs desta página (Faturamento Hoje, Pedidos Hoje) sejam atualizados em tempo real, usando as subscriptions do Supabase.
+
+Nova Página "Dashboard" (Análise):
+
+[ ] Criar a nova página e adicionar um seletor de período (calendário).
+
+[ ] Para as métricas (Top 5 produtos, churn, etc.), criar uma View ou Função SQL no Supabase que aceite o período como parâmetro e retorne os dados já agregados. Isso otimiza a performance.
+
+[ ] Utilizar uma biblioteca de gráficos (ex: Chart.js) para exibir o histograma.
+
+[ ] Implementar um botão "Exportar para Excel", que buscará os dados da View e os converterá em um arquivo .xlsx.
+
+Fase 7: Gestão de Usuários
+Objetivo: Permitir que o gestor administre sua equipe.
+
+Interface da Página "Usuários":
+
+[ ] Criar uma UI visível apenas para usuários com a role 'gerencial'.
+
+[ ] Listar os usuários existentes associados ao restaurante.
+
+[ ] Adicionar um formulário para convidar/criar novos usuários (definindo a role como 'operacional' ou 'gerencial').
+
+Lógica (Supabase):
+
+[ ] Usar as funções de administração do Supabase (via Edge Functions, se necessário) para convidar usuários para a organização.
+
+[ ] Implementar a função de deletar usuários.
+
+Fase 8: Testes e Lançamento
+Objetivo: Garantir a qualidade e estabilidade do sistema.
+
+Testes:
+
+[ ] Testar cada funcionalidade em diferentes cenários.
+
+[ ] Validar as regras de permissão (operacional vs. gerencial).
+
+[ ] Testar a responsividade em dispositivos móveis.
+
+Deploy Final:
+
+[ ] Revisar todas as configurações na Vercel.
+
+[ ] Monitorar os logs em busca de erros após o lançamento.
+
+[ ] Iniciar o ciclo de melhoria contínua com base no feedback dos usuários.
+
+
+
+Tabela	Propósito Principal
+restaurants	Armazena a informação central de cada restaurante no sistema. É a tabela "mãe" de quase todas as outras.
+profiles	Vincula cada usuário autenticado (auth.users) a um restaurant_id e a uma role (função, ex: gerencial). É crucial para a segurança.
+customers	Guarda os dados dos clientes que fazem pedidos, com um link para o restaurante ao qual pertencem.
+categories	Tabela para as categorias principais do cardápio (ex: "Pizzas", "Bebidas").
+subcategories	Tabela para as subcategorias, com um link obrigatório para uma category (ex: "Salgadas", "Refrigerantes").
+products	Contém todos os produtos do cardápio. Cada produto está agora ligado a uma subcategory_id, garantindo a organização.
+orders	Registra cada pedido, vinculando um customer, um restaurant e o status atual do pedido (ex: pendente, preparacao).
+order_items	Tabela de ligação que detalha quais produtos e em que quantidade compõem cada pedido.
+
+Função (RPC)	O que ela faz
+get_my_restaurant_id()	A mais importante. Retorna o restaurant_id do usuário que está fazendo a requisição. É a base de toda a nossa segurança.
+create_restaurant_and_set_owner()	Usada no Onboarding. Cria um novo restaurante e, na mesma operação, atribui o usuário atual como seu dono no profiles.
+get_my_profile()	Busca os dados completos do perfil do usuário logado, incluindo o nome do restaurante.
+search_customer_by_phone()	Procura por um cliente existente no restaurante do usuário através do número de telefone. Usada no modal de "Criar Pedido".
+create_manual_order()	Função poderosa que cria um pedido completo: primeiro, busca ou cria o cliente; depois, cria o pedido; e por fim, insere todos os itens. Tudo em uma única transação segura.
+update_order()	Similar à anterior, mas para edição. Recebe todos os dados de um pedido editado e atualiza as tabelas customers, orders e order_items de forma atômica e segura.
+get_categories_hierarchical()	Busca as categorias e suas respectivas subcategorias já organizadas em uma estrutura de "árvore", facilitando a exibição no front-end.
+upsert_category()	Uma única função para criar ou atualizar categorias e subcategorias, recebendo o parent_id para definir a hierarquia.
+
+Resumo das Políticas de Segurança (RLS)
+Implementamos uma estratégia de segurança multi-tenant, onde o princípio fundamental é: um usuário só pode ver e manipular os dados que pertencem ao seu próprio restaurante.
+
+Ativação: O Row Level Security (RLS) foi ativado em todas as tabelas críticas (orders, products, customers, categories, etc.).
+
+Política Central: A grande maioria das políticas de segurança usa a função get_my_restaurant_id() para funcionar.
+
+Políticas de Leitura (SELECT): Uma regra USING (restaurant_id = get_my_restaurant_id()) garante que um usuário só possa ler as linhas que correspondem ao ID do seu restaurante.
+
+Políticas de Escrita (INSERT, UPDATE): Uma regra WITH CHECK (restaurant_id = get_my_restaurant_id()) garante que um usuário só possa criar ou modificar linhas se o restaurant_id for o dele.
+
+Políticas para Tabelas Relacionadas: Em tabelas "filhas" que não têm restaurant_id direto (como order_items), criamos políticas mais complexas que verificam a permissão através da tabela "mãe" (ex: ... WHERE orders.id = order_items.order_id AND orders.restaurant_id = get_my_restaurant_id()).
+

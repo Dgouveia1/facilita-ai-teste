@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cardápio Digital</title> 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- LINK ÚNICO PARA CARREGAR TODOS OS ESTILOS DO SISTEMA -->
+    <link rel="stylesheet" href="/css/style.css">
+    
+    <!-- Estilos específicos para o cardápio (carregados após a base) -->
+    <link rel="stylesheet" href="/css/cardapio.css">
+</head>
+<body class="bg-gray-100">
+
+    <div id="loading-state" class="text-center p-12">
+        <i class="fas fa-spinner fa-spin text-4xl text-gray-400"></i>
+        <p class="mt-4">Carregando cardápio...</p>
+    </div>
+
+    <div id="toast-message" class="toast">Mensagem aqui!</div>
+    
+    <div id="app-container" class="max-w-2xl mx-auto bg-white shadow-lg relative hidden">
+        <!-- Ecrã Principal do Cardápio -->
+        <main id="menu-view">
+            <div id="closed-banner" class="hidden sticky top-0 z-20 bg-red-600 text-white text-center p-3 font-bold"></div>
+            <header id="menu-header" class="relative">
+                <img id="cover-image" src="" alt="Capa do Restaurante" class="w-full h-48 object-cover">
+                <div class="absolute -bottom-12 left-1/2 -translate-x-1/2">
+                    <img id="logo-image" src="" alt="Logo do Restaurante" class="w-24 h-24 rounded-full border-4 border-white shadow-md object-cover bg-white">
+                </div>
+            </header>
+            <section class="text-center pt-16 pb-8 px-6">
+                <h1 id="restaurant-name" class="text-3xl font-bold"></h1>
+                <div id="restaurant-status" class="mt-2 text-sm font-semibold flex items-center justify-center"></div>
+                <div id="restaurant-info" class="mt-4 text-gray-500 text-sm"></div>
+                <div id="contact-buttons" class="mt-4 flex justify-center gap-4"></div>
+            </section>
+            <div id="filters-header" class="sticky top-0 bg-white z-10 shadow-sm pt-4 px-6 pb-2">
+                <div id="category-filters" class="flex overflow-x-auto pb-3 gap-2"></div>
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="product-search" placeholder="Buscar item no cardápio..." class="form-input w-full pl-10">
+                </div>
+            </div>
+            <section id="products-list" class="px-6 pb-24 min-h-[300px]"></section>
+        </main>
+
+        <!-- Ecrã de Checkout (inicialmente escondido) -->
+        <div id="checkout-view" class="hidden min-h-screen">
+            <!-- Passo 1: Endereço -->
+            <div id="step-address" class="hidden">
+                <header class="p-4 border-b">
+                    <h2 class="text-xl font-bold text-center">Onde entregar?</h2>
+                </header>
+                <div class="p-6">
+                    <p class="mb-4 text-center text-gray-600">Confirme o seu endereço de entrega.</p>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <label for="address-input" class="form-label font-semibold">Endereço de Entrega</label>
+                        <input type="text" id="address-input" class="form-input w-full mt-1" placeholder="Digite seu endereço completo">
+                    </div>
+                    <button id="confirm-address-btn" class="btn btn-primary w-full mt-6">Continuar para Revisão</button>
+                    <button id="back-to-menu-btn" class="btn btn-secondary w-full mt-2">Voltar para o Cardápio</button>
+                </div>
+            </div>
+
+            <!-- Passo 2: Revisão e Pagamento -->
+            <div id="step-review" class="hidden">
+                <header class="p-4 border-b flex items-center">
+                    <button id="back-to-address-btn" class="mr-4"><i class="fas fa-arrow-left"></i></button>
+                    <h2 class="text-xl font-bold">Revise seu Pedido</h2>
+                </header>
+                <form id="review-form" class="p-6 space-y-6">
+                    <div id="review-summary"></div>
+                    <div>
+                        <label for="review-payment" class="form-label font-semibold">Forma de Pagamento</label>
+                        <select id="review-payment" class="form-input w-full mt-1" required>
+                            <option value="" disabled selected>Selecione...</option>
+                            <option value="dinheiro">Dinheiro</option>
+                            <option value="debito">Débito</option>
+                            <option value="credito">Crédito</option>
+                            <option value="pix">PIX</option>
+                        </select>
+                    </div>
+                    <div id="change-section" class="hidden bg-gray-50 p-4 rounded-lg">
+                        <label for="needs-change" class="flex items-center">
+                            <input type="checkbox" id="needs-change" class="form-checkbox">
+                            <span class="ml-2">Precisa de troco?</span>
+                        </label>
+                        <div id="change-for-section" class="hidden mt-2">
+                            <input type="number" id="change-for-input" class="form-input w-full" placeholder="Troco para quanto? Ex: 50">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="review-notes" class="form-label font-semibold">Observações</label>
+                        <textarea id="review-notes" class="form-input w-full mt-1" rows="2" placeholder="Ex: Tirar a cebola, ponto da carne, etc."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-full text-lg">Confirmar e Enviar Pedido</button>
+                </form>
+            </div>
+
+            <!-- Passo 3: Confirmação -->
+            <div id="step-confirm" class="hidden text-center p-8 flex flex-col items-center justify-center min-h-screen">
+                <i class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
+                <h2 class="text-2xl font-bold">Pedido Enviado!</h2>
+                <p class="text-gray-600 mt-2 mb-6">Obrigado pela sua preferência! Para finalizar, por favor, envie o seu pedido para o nosso WhatsApp.</p>
+                <a href="#" id="whatsapp-link" target="_blank" class="btn btn-success text-lg w-full">
+                    <i class="fab fa-whatsapp mr-2"></i> Enviar para o WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <footer id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white shadow-2xl p-4 border-t hidden">
+        <div class="max-w-2xl mx-auto">
+            <button id="view-cart-btn" class="w-full bg-primary text-white font-bold py-3 rounded-lg">
+                Ver Carrinho (<span id="cart-item-count">0</span>) - <span id="cart-total">R$ 0,00</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAIS -->
+    <div id="phone-modal" class="modal-wrapper hidden">
+        <div class="modal-content">
+            <div class="p-6">
+                <h3 class="text-xl font-bold text-center mb-2">Bem-vindo(a)!</h3>
+                <p class="text-center text-gray-600 mb-4">Para começar, por favor, informe o seu número de WhatsApp.</p>
+                <form id="phone-form">
+                    <input type="tel" id="customer-phone" class="form-input w-full text-center" placeholder="(99) 99999-9999" required>
+                    <button type="submit" class="btn btn-primary w-full mt-3">Continuar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div id="repeat-order-modal" class="modal-wrapper hidden">
+        <div class="modal-content">
+            <div class="p-6 text-center">
+                <h3 id="welcome-back-message" class="text-xl font-bold mb-2"></h3>
+                <p class="text-gray-600 mb-4">Deseja repetir o seu último pedido?</p>
+                <div id="last-order-summary" class="bg-gray-50 p-3 rounded-md text-sm text-left mb-4">
+                </div>
+                <div class="flex gap-2">
+                    <button id="decline-repeat-btn" class="btn btn-secondary w-full">Não, obrigado</button>
+                    <button id="confirm-repeat-btn" class="btn btn-primary w-full">Sim, por favor!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/cardapio.js"></script>
+</body>
+</html>

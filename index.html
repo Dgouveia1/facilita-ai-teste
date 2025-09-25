@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Facilit - AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- LINK ÚNICO PARA CARREGAR TODOS OS ESTILOS DO SISTEMA -->
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dashboard-page bg-[var(--bg)] text-[var(--text)] font-sans transition-all">
+
+  <div class="flex h-screen">
+    <aside class="w-64 bg-[var(--sidebar-bg)] text-white p-6 flex flex-col transition-all">
+      <div class="flex justify-between items-start mb-10">
+        <h1 id="restaurant-name" class="text-2xl font-bold sidebar-title">Carregando...</h1>
+        <button id="theme-toggle" class="bg-white text-[var(--accent)] px-3 py-2 rounded-md text-sm transition-all hover:bg-orange-100 flex-shrink-0">
+          <i class="fas fa-moon"></i>
+        </button>
+      </div>
+      <nav class="flex flex-col space-y-2">
+        <a href="#dashboard" class="nav-item flex items-center p-3 rounded-md hover:bg-orange-500/80 transition-all">
+          <i class="fas fa-chart-line w-5 mr-3 text-center"></i> Dashboard
+        </a>
+        <a href="#pedidos" class="nav-item flex items-center p-3 rounded-md hover:bg-orange-500/80 transition-all">
+          <i class="fas fa-list-alt w-5 mr-3 text-center"></i> Pedidos
+        </a>
+        <a href="#produtos" class="nav-item flex items-center p-3 rounded-md hover:bg-orange-500/80 transition-all">
+          <i class="fas fa-hamburger w-5 mr-3 text-center"></i> Produtos
+        </a>
+        <a href="#configuracoes" class="nav-item flex items-center p-3 rounded-md hover:bg-orange-500/80 transition-all">
+          <i class="fas fa-cog w-5 mr-3 text-center"></i> Configurações
+        </a>
+        </nav>
+      <div class="mt-auto border-t border-gray-700 pt-4">
+        <div class="flex items-center">
+            <div>
+                <p id="user-name" class="font-semibold">Carregando...</p>
+                <a href="#" id="logout-btn" class="text-sm text-orange-400 hover:text-orange-300">
+                    Sair <i class="fas fa-sign-out-alt ml-1"></i>
+                </a>
+            </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-6 overflow-y-auto transition-all">
+      <div class="topbar">
+        <div class="search">
+          <input type="search" id="global-search" placeholder="Buscar…" class="form-input" />
+        </div>
+        <div class="actions">
+          <button id="notif-btn" class="btn btn-secondary" title="Notificações"><i class="fas fa-bell"></i></button>
+          <div class="avatar"><img src="/imagens/default-avatar.png" alt="avatar" style="width:100%;height:100%;object-fit:cover"></div>
+        </div>
+      </div>
+      <section id="dashboard" class="hidden">
+        <h2 class="text-3xl font-bold mb-6">Dashboard</h2>
+      </section>
+
+      <section id="pedidos" class="hidden">
+        <header class="mb-8">
+            <h2 class="text-3xl font-bold flex items-center">
+              <i class="fas fa-list-alt mr-3 text-orange-500"></i> Painel de Pedidos
+            </h2>
+            <p class="text-gray-500 dark:text-gray-400 mt-1">Arraste os cards para atualizar o status dos pedidos em tempo real.</p>
+            <button id="create-order-btn" class="btn btn-success">
+              <i class="fas fa-plus mr-2"></i> Criar Pedido
+            </button>
+          </header>
+
+        <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          
+          <div class="kanban-column bg-gray-100 dark:bg-slate-800/50 rounded-lg flex flex-col">
+            <div class="column-header p-4 border-b border-gray-200 dark:border-slate-700">
+              <h3 class="font-bold text-lg flex justify-between items-center">
+                <span>Pendente</span>
+                <span id="count-pendente" class="text-sm font-semibold bg-orange-200 text-orange-800 dark:bg-orange-500/30 dark:text-orange-300 px-2 py-1 rounded-full">0</span>
+              </h3>
+            </div>
+            <div id="column-pendente" class="column-content p-4 space-y-4 flex-1 overflow-y-auto">
+              </div>
+          </div>
+          
+          
+          <audio id="notification-sound" src="/sounds/notification.aiff" preload="auto"></audio>
+          
+          <div class="kanban-column bg-gray-100 dark:bg-slate-800/50 rounded-lg flex flex-col">
+            <div class="column-header p-4 border-b border-gray-200 dark:border-slate-700">
+              <h3 class="font-bold text-lg flex justify-between items-center">
+                <span>Em Preparação</span>
+                <span id="count-preparacao" class="text-sm font-semibold bg-yellow-200 text-yellow-800 dark:bg-yellow-500/30 dark:text-yellow-300 px-2 py-1 rounded-full">0</span>
+              </h3>
+            </div>
+            <div id="column-preparacao" class="column-content p-4 space-y-4 flex-1 overflow-y-auto">
+              </div>
+          </div>
+          
+          <div class="kanban-column bg-gray-100 dark:bg-slate-800/50 rounded-lg flex flex-col">
+            <div class="column-header p-4 border-b border-gray-200 dark:border-slate-700">
+              <h3 class="font-bold text-lg flex justify-between items-center">
+                <span>Em Rota</span>
+                <span id="count-rota" class="text-sm font-semibold bg-blue-200 text-blue-800 dark:bg-blue-500/30 dark:text-blue-300 px-2 py-1 rounded-full">0</span>
+              </h3>
+            </div>
+            <div id="column-rota" class="column-content p-4 space-y-4 flex-1 overflow-y-auto">
+              </div>
+          </div>
+          
+          <div class="kanban-column bg-gray-100 dark:bg-slate-800/50 rounded-lg flex flex-col">
+            <div class="column-header p-4 border-b border-gray-200 dark:border-slate-700">
+              <h3 class="font-bold text-lg flex justify-between items-center">
+                <span>Finalizado</span>
+                <span id="count-finalizado" class="text-sm font-semibold bg-green-200 text-green-800 dark:bg-green-500/30 dark:text-green-300 px-2 py-1 rounded-full">0</span>
+              </h3>
+            </div>
+            <div id="column-finalizado" class="column-content p-4 space-y-4 flex-1 overflow-y-auto">
+              </div>
+          </div>
+
+        </div>
+      </section>
+
+      <section id="produtos" class="hidden">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+          <div>
+            <h2 class="text-3xl font-bold flex items-center">
+              <i class="fas fa-hamburger mr-3 text-orange-500"></i> Meus Produtos
+            </h2>
+            <p class="text-gray-500 dark:text-gray-400 mt-1">Gerencie os itens do seu cardápio.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="category-filter" class="form-input">
+              <option value="all">Todas as Categorias</option>
+              </select>
+            <button id="manage-categories-btn" class="btn btn-secondary">
+              <i class="fas fa-tags mr-2"></i> Categorias
+            </button>
+            <button id="add-product-btn" class="btn btn-primary">
+              <i class="fas fa-plus mr-2"></i> Novo Produto
+            </button>
+          </div>
+        </header>
+        
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden">
+          <table class="w-full text-left">
+            <thead class="bg-gray-50 dark:bg-slate-900/50">
+              <tr>
+                <th class="p-4">Produto</th>
+                <th class="p-4 hidden md:table-cell">Categoria</th>
+                <th class="p-4">Preço</th>
+                <th class="p-4 hidden sm:table-cell">Disponível</th>
+                <th class="p-4">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="product-list-table">
+              </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="configuracoes" class="hidden">
+        <header class="mb-8">
+          <h2 class="text-3xl font-bold flex items-center">
+            <i class="fas fa-cog mr-3 text-orange-500"></i> Configurações do Cardápio Digital
+          </h2>
+          <p class="text-gray-500 dark:text-gray-400 mt-1">Personalize a aparência e as informações do seu cardápio online.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          <div class="lg:col-span-2">
+            <form id="config-form" class="space-y-6">
+              
+              <div class="card p-6">
+                <h3 class="form-section-title">Aparência</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label for="config-logo" class="form-label">Logo (formato quadrado)</label>
+                    <input type="file" id="config-logo" name="logo" class="form-input-file" accept="image/*">
+                  </div>
+                  <div>
+                    <label for="config-cover" class="form-label">Imagem de Capa (retangular)</label>
+                    <input type="file" id="config-cover" name="cover" class="form-input-file" accept="image/*">
+                  </div>
+                  <div>
+                    <label for="config-primary-color" class="form-label">Cor Principal</label>
+                    <input type="color" id="config-primary-color" name="primaryColor" value="#F97316" class="form-input h-12">
+                  </div>
+                  <div>
+                    <label for="config-secondary-color" class="form-label">Cor Secundária (textos)</label>
+                    <input type="color" id="config-secondary-color" name="secondaryColor" value="#475569" class="form-input h-12">
+                  </div>
+                </div>
+              </div>
+
+              <div class="card p-6">
+                  <h3 class="form-section-title">Informações Gerais</h3>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                          <label for="config-whatsapp" class="form-label">Telefone WhatsApp</label>
+                          <input type="tel" id="config-whatsapp" name="contactPhone" class="form-input" placeholder="(99) 99999-9999">
+                      </div>
+                      <div>
+                          <label for="config-instagram" class="form-label">Link do Instagram</label>
+                          <input type="url" id="config-instagram" name="instagramUrl" class="form-input" placeholder="https://instagram.com/seu_restaurante">
+                      </div>
+                      <div>
+                          <label for="config-delivery-fee" class="form-label">Taxa de Entrega (R$)</label>
+                          <input type="number" id="config-delivery-fee" name="deliveryFee" class="form-input" step="0.50" placeholder="Ex: 5.00">
+                      </div>
+                      <div class="flex items-center mt-6">
+                          <label class="flex items-center">
+                              <input type="checkbox" id="config-allow-pickup" name="allowPickup" class="form-checkbox">
+                              <span class="ml-2">Permite retirada no local</span>
+                          </label>
+                      </div>
+                  </div>
+              </div>
+
+              <div class="card p-6">
+                  <h3 class="form-section-title">Endereço</h3>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <div class="md:col-span-1">
+                          <label for="config-cep" class="form-label">CEP</label>
+                          <input type="text" id="config-cep" name="cep" class="form-input" placeholder="Digite o CEP...">
+                      </div>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+                      <div class="md:col-span-2">
+                          <label for="config-street" class="form-label">Rua</label>
+                          <input type="text" id="config-street" name="street" class="form-input">
+                      </div>
+                      <div class="md:col-span-1">
+                          <label for="config-number" class="form-label">Número</label>
+                          <input type="text" id="config-number" name="number" class="form-input">
+                      </div>
+                  </div>
+                   <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+                      <div class="md:col-span-1">
+                          <label for="config-neighborhood" class="form-label">Bairro</label>
+                          <input type="text" id="config-neighborhood" name="neighborhood" class="form-input">
+                      </div>
+                      <div class="md:col-span-1">
+                          <label for="config-city" class="form-label">Cidade</label>
+                          <input type="text" id="config-city" name="city" class="form-input">
+                      </div>
+                       <div class="md:col-span-1">
+                          <label for="config-state" class="form-label">Estado</label>
+                          <input type="text" id="config-state" name="state" class="form-input">
+                      </div>
+                  </div>
+              </div>
+
+              <div class="card p-6">
+                <h3 class="form-section-title">Horários de Funcionamento</h3>
+                <div id="opening-hours-container" class="space-y-3">
+                  </div>
+              </div>
+
+              <div class="text-right">
+                <button type="submit" class="btn btn-success text-lg px-8 py-3">
+                  <i class="fas fa-check mr-2"></i> Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="lg:col-span-1">
+            <div class="sticky top-6">
+              <p class="text-sm font-semibold text-center mb-2">Pré-visualização em tempo real</p>
+              <div class="mobile-preview">
+                <div class="preview-cover" id="preview-cover" style="background-image: url('/imagens/default-cover.png');">
+                  <div class="preview-logo-wrapper">
+                    <img id="preview-logo" src="/imagens/default-logo.png" alt="Logo Preview" class="preview-logo">
+                  </div>
+                </div>
+                <div class="preview-content">
+                  <h1 id="preview-restaurant-name" class="text-2xl font-bold">Nome do Restaurante</h1>
+                  <p class="text-sm text-gray-500 mb-4">Veja nossos produtos abaixo!</p>
+                  <div class="preview-status" id="preview-status">
+                    <span class="status-dot"></span>
+                    <span>Fechado Agora</span>
+                  </div>
+                  <button id="preview-button-example" class="w-full p-3 rounded-lg font-bold text-white mt-4" style="background-color: #F97316;">
+                    Ver Cardápio
+                  </button>
+                </div>
+              </div>
+              <div class="text-center mt-4">
+                <p class="font-semibold">Seu link público:</p>
+                <a href="#" id="public-link" target="_blank" class="text-orange-500 hover:underline break-all">...</a>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+</main>
+  </div>
+
+  <div id="order-modal" class="modal-wrapper hidden">
+    <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3 class="text-2xl font-bold">Detalhes do Pedido <span id="modal-order-id" class="text-orange-500"></span></h3>
+            <button id="close-modal-btn" class="modal-close-btn">
+                <i class="fas fa-times fa-lg"></i>
+            </button>
+        </div>
+        
+        <div id="modal-content" class="p-6">
+            <p>Carregando detalhes do pedido...</p>
+        </div>
+  
+        <div id="modal-footer" class="modal-footer">
+          <div id="view-mode-buttons">
+            <button type="button" id="print-order-btn" class="btn btn-secondary">
+                <i class="fas fa-print mr-2"></i> Imprimir
+            </button>
+            <button type="button" id="edit-order-btn" class="btn btn-primary">
+                <i class="fas fa-edit mr-2"></i> Editar Pedido
+            </button>
+        </div>
+            <div id="edit-mode-buttons" class="hidden">
+                <button type="button" id="cancel-edit-btn" class="btn btn-secondary">Cancelar</button>
+                <button type="button" id="save-order-btn" class="btn btn-success">
+                    <i class="fas fa-check mr-2"></i> Salvar Alterações
+                </button>
+            </div>
+        </div>
+    </div>
+  </div>
+
+  <div id="product-modal" class="modal-wrapper hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="product-modal-title" class="text-2xl font-bold">Adicionar Novo Produto</h3>
+            <button id="close-product-modal-btn" class="modal-close-btn">
+                <i class="fas fa-times fa-lg"></i>
+            </button>
+        </div>
+        <form id="product-form" class="p-6 space-y-4">
+          <input type="hidden" id="product-id" name="id">
+          <div>
+              <label for="product-name" class="form-label">Nome do Produto</label>
+              <input type="text" id="product-name" name="name" class="form-input" required>
+          </div>
+          <div>
+              <label for="product-description" class="form-label">Descrição</label>
+              <textarea id="product-description" name="description" rows="3" class="form-input"></textarea>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="product-category" class="form-label">Categoria</label>
+                <select id="product-category" name="category_id" class="form-input" required>
+                    <option value="">Selecione...</option>
+                </select>
+            </div>
+            <div>
+                <label for="product-price" class="form-label">Preço (R$)</label>
+                <input type="number" id="product-price" name="price" step="0.01" class="form-input" required>
+            </div>
+        </div>
+        <div>
+            <label for="product-image" class="form-label">Foto do Produto</label>
+            <input type="file" id="product-image" name="image" class="form-input-file" accept="image/*">
+          </div>
+          
+          <div class="mt-4 border-t pt-4">
+              <label class="flex items-center">
+                  <input type="checkbox" id="product-half-iten" name="half_iten" class="form-checkbox">
+                  <span class="ml-2 text-sm">Este item permite "meio a meio" (Ex: Pizzas)</span>
+              </label>
+          </div>
+
+        </form>
+      <div class="modal-footer">
+        <button type="button" id="delete-product-btn" class="btn btn-danger mr-auto hidden">
+          <i class="fas fa-trash-alt mr-2"></i> Deletar
+      </button>
+          <button type="button" id="cancel-product-btn" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" form="product-form" class="btn btn-primary">Salvar Produto</button>
+           </div>
+    </div>
+  </div>
+
+  <div id="create-order-modal" class="modal-wrapper hidden">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3 class="text-2xl font-bold">Criar Novo Pedido Manual</h3>
+            <button id="close-create-modal-btn" class="modal-close-btn">
+                <i class="fas fa-times fa-lg"></i>
+            </button>
+        </div>
+        <div class="p-6">
+            <form id="create-order-form" class="space-y-4">
+                <fieldset class="border p-4 rounded-md">
+                    <legend class="px-2 font-bold text-orange-500">Dados do Cliente</legend>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="customer-phone" class="form-label">Telefone (Buscar ou Cadastrar)</label>
+                            <input type="tel" id="customer-phone" name="phone" class="form-input" required placeholder="Digite e pressione Enter para buscar">
+                        </div>
+                        <div>
+                            <label for="customer-name" class="form-label">Nome do Cliente</label>
+                            <input type="text" id="customer-name" name="name" class="form-input" required>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label for="customer-address" class="form-label">Endereço de Entrega</label>
+                        <input type="text" id="customer-address" name="address" class="form-input" required>
+                    </div>
+                </fieldset>
+
+                <fieldset class="border p-4 rounded-md">
+                    <legend class="px-2 font-bold text-orange-500">Itens do Pedido</legend>
+                    <div id="new-order-items-list" class="space-y-2 min-h-[50px]">
+                        </div>
+                    <div class="relative mt-4 border-t pt-4">
+                      <input type="text" id="new-product-search" class="form-input w-full" placeholder="Digite 3+ letras para buscar um produto...">
+                      <div id="new-product-results" class="absolute z-10 w-full bg-white dark:bg-slate-800 border dark:border-slate-700 rounded-md mt-1 hidden shadow-lg max-h-48 overflow-y-auto"></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="border p-4 rounded-md">
+                    <legend class="px-2 font-bold text-orange-500">Finalização</legend>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="payment-method" class="form-label">Forma de Pagamento</label>
+                            <select id="payment-method" name="payment_method" class="form-input" required>
+                                <option value="" disabled selected>Selecione...</option>
+                                <option value="dinheiro">Dinheiro</option>
+                                <option value="debito">Débito</option>
+                                <option value="credito">Crédito</option>
+                                <option value="ticket">Ticket</option>
+                                <option value="pix">PIX</option>
+                            </select>
+                        </div>
+                         <div>
+                            <label class="form-label">Total do Pedido</label>
+                            <p id="new-order-total" class="text-3xl font-bold text-orange-500">R$ 0,00</p>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label for="order-notes" class="form-label">Observações</label>
+                        <textarea id="order-notes" name="notes" rows="2" class="form-input"></textarea>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" id="cancel-create-btn" class="btn btn-secondary">Cancelar</button>
+            <button type="submit" form="create-order-form" class="btn btn-success">
+                <i class="fas fa-check mr-2"></i> Salvar Pedido
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="category-modal" class="modal-wrapper hidden">
+  <div class="modal-content">
+      <div class="modal-header">
+          <h3 class="text-2xl font-bold">Gerenciar Categorias</h3>
+          <button id="close-category-modal-btn" class="modal-close-btn">
+              <i class="fas fa-times fa-lg"></i>
+          </button>
+      </div>
+      <div class="p-6">
+          <form id="category-form" class="space-y-4 border-b dark:border-slate-700 pb-4 mb-4">
+              <input type="hidden" id="category-id">
+              
+              <div>
+                  <label for="category-name" class="form-label">Categoria</label>
+                  <input type="text" id="category-name" class="form-input" placeholder="Ex: Pizzas Doces ou Bebidas" required>
+              </div>
+
+              <div class="text-right">
+                  <button type="button" id="cancel-edit-category-btn" class="btn btn-secondary hidden">Cancelar Edição</button>
+                  <button type="submit" class="btn btn-primary">Salvar Categoria</button>
+              </div>
+          </form>
+
+          <div id="category-list" class="space-y-2 max-h-64 overflow-y-auto">
+              </div>
+      </div>
+  </div>
+</div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
